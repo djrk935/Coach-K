@@ -2,7 +2,7 @@
 
 > **An AI fitness coach that actually coaches.** Form analysis from video. Evidence-based programming. Long-term memory across sessions. Branded program PDFs you'd actually save. Runs on Cloudflare's edge.
 
-<sub>Built by **Dayan Kijege** · MIT License</sub>
+<sub>Built by **Dayan Kijege** — Software developer apprentice, Austin TX · [LinkedIn](https://www.linkedin.com/in/dayan-kijege) · [dayanusa7@gmail.com](mailto:dayanusa7@gmail.com) · MIT License</sub>
 
 <p align="center">
   <img src="screenshots/hero.png" alt="Coach K UI" width="800" />
@@ -144,6 +144,17 @@ src/
   client.tsx         React entry point
 ```
 
+## Credits
+
+Coach K is original work by **Dayan Kijege**. It was scaffolded on top of the [Cloudflare Agents Starter](https://github.com/cloudflare/agents-starter) (MIT-licensed) — gratitude to the Cloudflare team for the foundation. The agent design, system prompt, tools, UI, PDF renderer, signals, and curated corrective-drill / sport-pillar databases are all original contributions.
+
+Notable open-source dependencies (used under their respective licenses): Cloudflare Workers / Durable Objects / Vectorize / Workers AI, the [Cloudflare Agents SDK](https://github.com/cloudflare/agents), [Vercel AI SDK](https://github.com/vercel/ai), [Anthropic SDK for AI SDK](https://sdk.vercel.ai/providers/ai-sdk-providers/anthropic), [pdf-lib](https://github.com/Hopding/pdf-lib), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [Streamdown](https://github.com/streamdown/streamdown), and [Phosphor Icons](https://phosphoricons.com).
+
 ## License
 
-MIT.
+MIT — see [LICENSE](./LICENSE). © 2026 Dayan Kijege.
+
+## Contact
+
+**Dayan Kijege** · Software developer apprentice based in Austin, Texas
+[LinkedIn](https://www.linkedin.com/in/dayan-kijege) · [dayanusa7@gmail.com](mailto:dayanusa7@gmail.com)

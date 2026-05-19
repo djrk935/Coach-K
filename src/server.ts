@@ -2,7 +2,7 @@
  * Coach K agent: Durable Object, tools, system prompt, PDF renderer.
  *
  * Part of Coach K — an AI personal fitness coach.
- * @author Dayan Kijege <dayanhizamaru@gmail.com>
+ * @author Dayan Kijege <dayanusa7@gmail.com>
  * @license MIT
  */
 

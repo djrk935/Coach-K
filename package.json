@@ -15,6 +15,11 @@
     "workers"
   ],
   "license": "MIT",
+  "author": {
+    "name": "Dayan Kijege",
+    "email": "dayanusa7@gmail.com",
+    "url": "https://www.linkedin.com/in/dayan-kijege"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite dev",
