@@ -1,237 +1,149 @@
-# Agent Starter
+# Coach K
 
-![npm i agents command](./npm-agents-banner.svg)
+> **An AI fitness coach that actually coaches.** Form analysis from video. Evidence-based programming. Long-term memory across sessions. Branded program PDFs you'd actually save. Runs on Cloudflare's edge.
 
-<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/agents-starter"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
+<sub>Built by **Dayan Kijege** · MIT License</sub>
 
-A starter template for building AI chat agents on Cloudflare, powered by the [Agents SDK](https://developers.cloudflare.com/agents/).
+<p align="center">
+  <img src="screenshots/hero.png" alt="Coach K UI" width="800" />
+</p>
 
-Uses Workers AI (no API key required), with tools for weather, timezone detection, calculations with approval, task scheduling, and vision (image input).
+---
+
+## What it does
+
+- **Talks like a real coach** — Motivational Interviewing playbook, drip-intake (no questionnaires), reads your "why" before your "what." Adapts tone to who you are.
+- **Watches your form** — Drop a video. The browser extracts ~5 keyframes locally and only those reach the model — your video never uploads. Coach K reads the rep as a temporal sequence (setup → bottom → lockout), names faults specifically, and prescribes from a curated database of evidence-based corrective drills.
+- **Adapts as you train** — Logs workouts, body metrics, meals, and pain. Auto-detects PRs, computes adherence vs your weekly target, and surfaces deload windows from training-load heuristics.
+- **Remembers everything** — RAG over a per-user Vectorize index. Mention your knee in week 2; in week 7 Coach K opens with "how's that knee felt since you switched to high-bar?"
+- **Generates real documents** — Polished dark-theme PDFs (workout programs, weekly meal plans, milestone roadmaps) with proper layout — not Markdown dumps.
+- **Sport-aware** — Vetted training pillars for basketball, soccer, running, powerlifting (vertical jump drills, repeat sprint ability, etc.). Coach K consults the database before designing a sport-specific program.
+
+## Architecture
+
+```
+┌────────────────────────────────────────────────────────────┐
+│  Client (React + Tailwind, dark theme, mobile-first)        │
+│   ─ Chat UI · drag-drop attachments · stats sidebar         │
+│   ─ Client-side video → keyframes (privacy)                 │
+└────────────────────────────────────────────────────────────┘
+                       │ WebSocket
+                       ▼
+┌────────────────────────────────────────────────────────────┐
+│  Durable Object (one per user) — agents SDK ChatAgent       │
+│   ─ State: profile, workouts, meals, pain, body, PRs        │
+│   ─ Memory write/read (Vectorize)                           │
+│   ─ Tool execution (14 typed tools)                         │
+│   ─ Streaming chat (Vercel AI SDK)                          │
+└────────────────────────────────────────────────────────────┘
+        │              │              │              │
+        ▼              ▼              ▼              ▼
+   Anthropic /     Workers AI       Vectorize       pdf-lib
+   GitHub /         (embeddings)    (per-user        (branded
+   Workers AI       bge-base-       namespace,       red/black
+   (chat brain)     en-v1.5)        768d, cosine)    PDFs)
+```
+
+| Component    | Tech                                                    |
+| ------------ | ------------------------------------------------------- |
+| Compute      | Cloudflare Workers + Durable Objects                    |
+| Chat brain   | Pluggable: Anthropic / GitHub Models / Workers AI       |
+| Embeddings   | Workers AI `bge-base-en-v1.5` (free)                    |
+| Memory       | Cloudflare Vectorize (per-user namespace, cosine, 768d) |
+| Frontend     | React 19 + Tailwind + Streamdown                        |
+| Document gen | pdf-lib (server-side, branded dark-theme renderer)      |
+| Streaming    | Vercel AI SDK                                           |
 
 ## Quick start
 
+### 1. Clone and install
+
 ```bash
-npx create-cloudflare@latest --template cloudflare/agents-starter
-cd agents-starter
+git clone <this-repo>
+cd coach-k
 npm install
+```
+
+### 2. Create the memory index (one-time)
+
+Coach K's memory lives in Cloudflare Vectorize. Create the index in your account:
+
+```bash
+npx wrangler vectorize create coach-k-memory --dimensions=768 --metric=cosine
+```
+
+If you've created it before, this command will error with `vectorize.index.duplicate_name` — that's fine, the index is already there. Verify with `npx wrangler vectorize list`.
+
+### 3. Pick a chat provider
+
+Copy the example secrets file:
+
+```bash
+cp .dev.vars.example .dev.vars
+```
+
+Then edit `.dev.vars` and uncomment **one** option:
+
+- **`GITHUB_TOKEN`** — Free for GitHub Education / Copilot users. Get a fine-grained token at https://github.com/settings/tokens with `Models: Read-only` permission. Uses GPT-4o.
+- **`ANTHROPIC_API_KEY`** — Paid. Best quality (Claude Opus 4.7 with adaptive thinking + prompt caching). Get a key at https://console.anthropic.com.
+- **Neither** — Coach K falls back to Workers AI Llama 4 Scout (free tier, ~10k neurons/day).
+
+### 4. Run
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) to see your agent in action.
-
-Try these prompts to see the different features:
-
-- **"What's the weather in Paris?"** — server-side tool (runs automatically)
-- **"What timezone am I in?"** — client-side tool (browser provides the answer)
-- **"Calculate 5000 \* 3"** — approval tool (asks you before running)
-- **"Remind me in 5 minutes to take a break"** — scheduling
-- **Drop an image and ask "What's in this image?"** — vision (image understanding)
-
-## Project structure
-
-```
-src/
-  server.ts    # Chat agent with tools and scheduling
-  app.tsx      # Chat UI built with Kumo components
-  client.tsx   # React entry point
-  styles.css   # Tailwind + Kumo styles
-```
-
-## What's included
-
-- **AI Chat** — Streaming responses powered by Workers AI via `AIChatAgent`
-- **Image input** — Drag-and-drop, paste, or click to attach images for vision-capable models
-- **Three tool patterns** — server-side auto-execute, client-side (browser), and human-in-the-loop approval
-- **Scheduling** — one-time, delayed, and recurring (cron) tasks
-- **Reasoning display** — shows model thinking as it streams, collapses when done
-- **Debug mode** — toggle in the header to inspect raw message JSON for each message
-- **Kumo UI** — Cloudflare's design system with dark/light mode
-- **Real-time** — WebSocket connection with automatic reconnection and message persistence
-
-## Making it your own
-
-### Name your project
-
-Update the name in `package.json` and `wrangler.jsonc` — the `name` in `wrangler.jsonc` becomes your deployed Worker's URL (`<name>.<subdomain>.workers.dev`).
-
-### Change the system prompt
-
-Edit the `system` string in `server.ts` to give your agent a different personality or focus area. This is the most impactful single change you can make.
-
-### Replace the demo tools with real ones
-
-The starter ships with demo tools (`getWeather` returns random data, `calculate` does basic arithmetic). Replace them with real implementations:
-
-```ts
-// In server.ts, replace a demo tool with a real API call:
-getWeather: tool({
-  description: "Get the current weather for a city",
-  inputSchema: z.object({ city: z.string() }),
-  execute: async ({ city }) => {
-    const res = await fetch(`https://api.weather.example/${city}`);
-    return res.json();
-  }
-}),
-```
-
-### Add your own tools
-
-Add new tools to the `tools` object in `server.ts`. There are three patterns:
-
-```ts
-// Auto-execute: runs on the server, no user interaction
-myTool: tool({
-  description: "...",
-  inputSchema: z.object({ /* ... */ }),
-  execute: async (input) => { /* return result */ }
-}),
-
-// Client-side: no execute function, browser provides the result
-// Handle it in app.tsx via the onToolCall callback
-browserTool: tool({
-  description: "...",
-  inputSchema: z.object({ /* ... */ })
-}),
-
-// Approval: add needsApproval to gate execution
-sensitiveTool: tool({
-  description: "...",
-  inputSchema: z.object({ /* ... */ }),
-  needsApproval: async (input) => true, // or conditional logic
-  execute: async (input) => { /* runs after approval */ }
-}),
-```
-
-### Customize scheduled task behavior
-
-When a scheduled task fires, `executeTask` runs on the server. It does its work and then uses `this.broadcast()` to notify connected clients (shown as a toast notification in the UI). Replace it with your own logic:
-
-```ts
-async executeTask(description: string, task: Schedule<string>) {
-  // Do the actual work
-  await sendEmail({ to: "user@example.com", subject: description });
-
-  // Notify connected clients
-  this.broadcast(
-    JSON.stringify({ type: "scheduled-task", description, timestamp: new Date().toISOString() })
-  );
-}
-```
-
-> **Why `broadcast()` instead of `saveMessages()`?** Injecting into chat history can cause the AI to see the notification as new context and re-trigger the same task in a loop. `broadcast()` sends a one-off event that the client displays separately from the conversation.
-
-### Remove scheduling
-
-If you don't need scheduling, remove `scheduleTask`, `getScheduledTasks`, and `cancelScheduledTask` from the tools object, the `executeTask` method, and the schedule-related imports (`getSchedulePrompt`, `scheduleSchema`, `Schedule`, `generateId`).
-
-### Add state beyond chat messages
-
-Use `this.setState()` and `this.state` for real-time state that syncs to all connected clients. See [Store and sync state](https://developers.cloudflare.com/agents/api-reference/store-and-sync-state/).
-
-### Add callable methods
-
-Expose agent methods as typed RPC that your client can call directly:
-
-```ts
-import { callable } from "agents";
-
-export class ChatAgent extends AIChatAgent<Env> {
-  @callable()
-  async getStats() {
-    return { messageCount: this.messages.length };
-  }
-}
-
-// Client-side:
-const stats = await agent.call("getStats");
-```
-
-See [Callable methods](https://developers.cloudflare.com/agents/api-reference/callable-methods/).
-
-### Connect to MCP servers
-
-Add external tools from MCP servers:
-
-```ts
-async onChatMessage(onFinish, options) {
-  // Connect to an MCP server
-  await this.mcp.connect("https://my-mcp-server.example/sse");
-
-  const result = streamText({
-    // ...
-    tools: {
-      ...myTools,
-      ...this.mcp.getAITools() // Include MCP tools
-    }
-  });
-}
-```
-
-See [MCP Client API](https://developers.cloudflare.com/agents/api-reference/mcp-client-api/).
-
-## Use a different AI model provider
-
-The starter uses [Workers AI](https://developers.cloudflare.com/workers-ai/) by default (no API key needed). To use a different provider:
-
-### OpenAI
-
-```bash
-npm install @ai-sdk/openai
-```
-
-```ts
-// In server.ts, replace the model:
-import { openai } from "@ai-sdk/openai";
-
-// Inside onChatMessage:
-const result = streamText({
-  model: openai("gpt-5.2")
-  // ...
-});
-```
-
-Create a `.env` file with your API key:
-
-```
-OPENAI_API_KEY=your-key-here
-```
-
-### Anthropic
-
-```bash
-npm install @ai-sdk/anthropic
-```
-
-```ts
-import { anthropic } from "@ai-sdk/anthropic";
-
-const result = streamText({
-  model: anthropic("claude-sonnet-4-20250514")
-  // ...
-});
-```
-
-Create a `.env` file with your API key:
-
-```
-ANTHROPIC_API_KEY=your-key-here
-```
+Open the URL Wrangler prints (typically `http://localhost:5173`).
 
 ## Deploy
 
 ```bash
+# Set the secret on the deployed Worker (pick the same provider you used locally)
+npx wrangler secret put GITHUB_TOKEN
+# or: npx wrangler secret put ANTHROPIC_API_KEY
+
+# Deploy
 npm run deploy
 ```
 
-Your agent is live on Cloudflare's global network. Messages persist in SQLite, streams resume on disconnect, and the agent hibernates when idle.
+The Worker URL will be `<name>.<your-subdomain>.workers.dev`. Update `name` in `wrangler.jsonc` first if you want a different subdomain.
 
-## Learn more
+## Privacy
 
-- [Agents SDK documentation](https://developers.cloudflare.com/agents/)
-- [Build a chat agent tutorial](https://developers.cloudflare.com/agents/getting-started/build-a-chat-agent/)
-- [Chat agents API reference](https://developers.cloudflare.com/agents/api-reference/chat-agents/)
-- [Workers AI models](https://developers.cloudflare.com/workers-ai/models/)
+- **Videos never leave your device.** The browser extracts keyframes and only those frames are sent to the model.
+- **Memory is per-user-instance.** Each Durable Object has its own Vectorize namespace; multiple users on the same deployment never see each other's memories.
+- **Secrets stay on Cloudflare.** API keys live in encrypted secret storage, never in source.
+
+## Tools the agent has
+
+| Domain           | Tool                               |
+| ---------------- | ---------------------------------- |
+| Profile          | `getProfile`, `updateProfile`      |
+| Memory recall    | `searchMemory`                     |
+| Workouts         | `logWorkout`, `getWorkoutHistory`  |
+| Body metrics     | `logBodyMetrics`, `getBodyMetrics` |
+| Pain             | `logPain`                          |
+| Nutrition        | `calculateNutrition`, `logMeal`    |
+| Form correctives | `getCorrectiveDrills`              |
+| Sport programs   | `getSportTrainingPillars`          |
+| Stats            | `getCoachingSnapshot`              |
+| Document         | `generatePDF`                      |
+
+## Project layout
+
+```
+src/
+  server.ts          The Durable Object (ChatAgent) + all tools
+  app.tsx            React UI — chat, sidebar, hero
+  state.ts           FitnessState schema + normalization
+  signals.ts         Pure-function analytics (PRs, adherence, deload, trend)
+  correctives.ts     Curated database of 15 movement faults + drills
+  sports.ts          Sport-specific training pillars (basketball, soccer, running, powerlifting)
+  styles.css         Brand tokens + Tailwind
+  client.tsx         React entry point
+```
 
 ## License
 
-MIT
+MIT.

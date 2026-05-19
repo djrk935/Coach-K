@@ -1,0 +1,30 @@
+# Coach K — local dev secrets.
+#
+# Copy this file to `.dev.vars` and fill in ONE provider. Without any of
+# these, Coach K falls back to Cloudflare Workers AI (free tier, no setup).
+#
+# Provider auto-detection priority:
+#   1. ANTHROPIC_API_KEY  → Claude Opus 4.7 (paid, best quality)
+#   2. GITHUB_TOKEN       → GitHub Models GPT-4o (free with GitHub Education)
+#   3. (neither)          → Workers AI Llama 4 Scout (free fallback)
+#
+# To force a specific provider regardless of which keys are set:
+# CHAT_PROVIDER=workers-ai
+# CHAT_PROVIDER=github
+# CHAT_PROVIDER=anthropic
+
+# ── GitHub Models (recommended for students / hobbyists) ─────────────
+# Free with GitHub Education. Higher limits with GitHub Copilot Pro.
+# Generate a token at: https://github.com/settings/tokens (fine-grained)
+# Required permission: "Models" → Read-only
+# GITHUB_TOKEN=github_pat_...
+
+# ── Anthropic API (production-quality) ────────────────────────────────
+# Paid. ~$0.01–$0.05 per coaching turn with prompt caching enabled.
+# Get a key at: https://console.anthropic.com
+# ANTHROPIC_API_KEY=sk-ant-...
+
+# ── For deployment ────────────────────────────────────────────────────
+# Set the same secrets on the deployed Worker via:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put GITHUB_TOKEN
