@@ -10,6 +10,10 @@
 
 ---
 
+## Screenshots
+
+<img src="docs/screenshots/home.png" alt="Coach K chat UI on desktop" width="640" />&nbsp;<img src="docs/screenshots/home-mobile.png" alt="Coach K chat UI on mobile" width="180" />
+
 ## What it does
 
 - **Talks like a real coach** — Motivational Interviewing playbook, drip-intake (no questionnaires), reads your "why" before your "what." Adapts tone to who you are.
